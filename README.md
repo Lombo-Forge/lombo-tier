@@ -111,7 +111,7 @@ Everything is an environment variable with the `LOMBO_TIER_` prefix. All of them
 
 ## What is not verified
 
-The tests use folders in a temporary directory and a fake Jellyfin. It has also run on one real mergerfs pool, moving titles
+The unit tests use folders in a temporary directory and a fake Jellyfin; `test/real/run.py` uses a real one. It has also run on one real mergerfs pool, moving titles
 in both directions. These have **not** been checked against the real
 thing, so try them on a small title with `DRY_RUN=true` first:
 
