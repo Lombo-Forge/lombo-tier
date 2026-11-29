@@ -338,3 +338,27 @@ def test_move_unit_stops_when_a_disk_goes_missing(pool, monkeypatch):
     assert len(seen) == 1
     assert r["moved"] == 1
     assert r["skipped"].startswith(disks.NOT_MOUNTED)
+
+
+def _only_copy(tmp_path):
+    hdd = tmp_path / "hdd1"
+    film = hdd / "movies" / "Film (2000)" / "film.mkv"
+    make(film)
+    alias = tmp_path / "pool"  # a second path to the same files, as a merged pool or a bind mount is
+    alias.symlink_to(hdd, target_is_directory=True)
+    return film, str(hdd), str(alias)
+
+
+def test_move_unit_never_deletes_the_only_copy_seen_through_two_paths(tmp_path):
+    film, hdd, alias = _only_copy(tmp_path)
+    result = disks.move_unit("movies/Film (2000)", [alias], [hdd], margin=0)
+    assert film.exists()
+    assert result["moved"] == 0
+    assert "same folder" in result["skipped"]
+    assert [p.name for p in film.parent.iterdir()] == ["film.mkv"]  # the probe is gone
+
+
+def test_stale_copy_cleanup_keeps_a_second_path_to_the_good_copy(tmp_path):
+    film, hdd, alias = _only_copy(tmp_path)
+    disks._remove_stale_copies(str(film), "movies/Film (2000)/film.mkv", [hdd, alias])
+    assert film.exists()

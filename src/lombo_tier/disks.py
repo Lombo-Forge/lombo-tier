@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import shutil
+import tempfile
 import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -206,6 +207,20 @@ def _sha(path: str, stop: Callable[[], str | None] | None = None) -> str:
     return digest
 
 
+def _same_folder(a: str, b: str) -> bool:
+    """Are two folder paths one place: a symlink, a bind mount, or a merged pool and one of its disks?
+    Content and inode numbers cannot tell, so write a probe in each and look for it in the other."""
+    for here, there in ((a, b), (b, a)):  # a pool may put a new file on another disk, so look both ways
+        fd, probe = tempfile.mkstemp(prefix=".", suffix=PART_SUFFIX, dir=here)
+        os.close(fd)
+        try:
+            if os.path.exists(os.path.join(there, os.path.basename(probe))):
+                return True
+        finally:
+            os.unlink(probe)
+    return False
+
+
 def copy_verified(
     src: str,
     dst: str,
@@ -226,6 +241,8 @@ def copy_verified(
         raise Skip("changed recently")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if os.path.exists(dst):
+        if _same_folder(os.path.dirname(src), os.path.dirname(dst)):
+            raise Skip("source and destination are the same folder: check the SSD and HDD branch lists")
         if os.path.getsize(dst) == st.st_size and _sha(dst) == _sha(src):
             return  # an earlier, interrupted run already copied it
         raise Skip("a different file is already at the destination")
@@ -270,6 +287,8 @@ def _remove_stale_copies(good: str, rel: str, branches: Sequence[str]) -> None:
         if other == good or not os.path.isfile(other):
             continue
         with contextlib.suppress(OSError):
+            if _same_folder(os.path.dirname(good), os.path.dirname(other)):
+                continue  # another path to the copy being kept
             if os.path.getsize(other) == os.path.getsize(good) and _sha(other) == _sha(good):
                 os.unlink(other)
 
