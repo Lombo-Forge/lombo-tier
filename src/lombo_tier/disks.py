@@ -363,8 +363,9 @@ def move_unit(
             copy_verified(path, dst, stop=stop_reason, settle_seconds=settle_seconds)
         except Stopped as exc:
             return {"moved": moved, "bytes": moved_bytes, "skipped": str(exc)}
-        except Skip as exc:
-            return {"moved": moved, "bytes": moved_bytes, "skipped": f"{os.path.basename(path)}: {exc}"}
+        except Skip as exc:  # "odd": something is wrong with this file, and it will be tried again every run
+            why = f"{os.path.basename(path)}: {exc}"
+            return {"moved": moved, "bytes": moved_bytes, "skipped": why, "odd": True}
         _fsync_dir(os.path.dirname(dst))  # the rename must be on disk before the only other copy goes
         _remove_stale_copies(dst, rel, dst_branches)
         os.unlink(path)  # the verified copy is in place; the pool now serves it from there

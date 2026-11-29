@@ -28,6 +28,7 @@ Wording may differ slightly from the messages in your version. Match on the mean
 | `[FAIL] path prefix: Jellyfin reports ...` | `JELLYFIN_PATH_PREFIX` does not match how Jellyfin names the files | Use the value `doctor` suggests in the same line. |
 | Permission denied while copying | Container user does not own the files | Set `user: "UID:GID"` to the owner of the media. |
 | Skipped: over tonight's move limit | Title is larger than what is left of `MAX_GB_PER_RUN` | Raise `MAX_GB_PER_RUN` or wait for the next run. |
+| Alert: has not moved for 7 days | One file can't move (for example a different file already sits at the destination), so the whole title stays | Look at the reason in the alert, then fix or remove that file. |
 | Wanted on the SSD but there isn't room even after moving older titles | Not enough older titles are old enough to move | Wait, or lower `MIN_AGE_DAYS`, or add SSD space. |
 | Still short of the target after moving everything old enough | Everything left is too new, watched, held or recently promoted | Wait, or review the settings. |
 | `the pin list can't be read` (and `[FAIL] pin list` in `doctor`) | The pin file exists but is not valid JSON in the documented shape | Fix it, or move it aside. Until then nothing moves, on purpose. See [pinned-titles.md](pinned-titles.md). |

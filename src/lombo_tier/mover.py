@@ -155,6 +155,25 @@ class PlayingWatcher(threading.Thread):
 
 
 # --------------------------------------------------------------------- run
+STUCK_DAYS = 7
+
+
+def _note_stuck(state: dict[str, Any], result: dict[str, Any], rel: str, why: str | None, now: float) -> None:
+    """Remember a unit that a fault keeps from moving, and report it once when that has lasted STUCK_DAYS.
+    `why` None means it moved. A gap of more than two days starts the count again."""
+    stuck = state.setdefault("stuck", {})
+    if why is None:
+        stuck.pop(rel, None)
+        return
+    s = stuck.get(rel)
+    if not s or now - s["last"] > 2 * 86400:
+        s = stuck[rel] = {"since": now, "alerted": False}
+    s["last"] = now
+    if not s["alerted"] and now - s["since"] >= STUCK_DAYS * 86400:
+        s["alerted"] = True
+        result.setdefault("alerts", []).append(f"{rel} has not moved for {STUCK_DAYS} days: {why}")
+
+
 def _new_result(started: float) -> dict[str, Any]:
     return {
         "started": started,
@@ -385,8 +404,12 @@ def _run(
                     )
                 except OSError as exc:  # disk full, file vanished, permissions: skip this unit, keep going
                     log.warning("moving %s failed: %s", m.rel, exc)
-                    result["skipped"].append({"unit": m.rel, "why": f"{type(exc).__name__}: {exc}"[:200]})
+                    why = f"{type(exc).__name__}: {exc}"[:200]
+                    result["skipped"].append({"unit": m.rel, "why": why})
+                    _note_stuck(state, result, m.rel, why, now())
                     continue
+                if r.get("odd") or not r["skipped"]:
+                    _note_stuck(state, result, m.rel, r["skipped"], now())
                 if r["moved"]:
                     result[kind].append({"unit": m.rel, "bytes": r["bytes"]})
                 if kind != "gathered" and r["moved"] and not r["skipped"]:  # a half-moved unit gets no cooldown
@@ -624,6 +647,7 @@ def summary(result: dict[str, Any]) -> str:
         lines.append(f"Gathered pinned titles: {len(result['gathered'])} title(s), {gb(result['gathered']):.1f} GB")
     for s in result["skipped"]:
         lines.append(f"Skipped {s['unit']}: {s['why']}")
+    lines += [f"ALERT: {a}" for a in result.get("alerts", [])]
     return "\n".join(lines)
 
 
@@ -644,7 +668,7 @@ def report(cfg: Config, result: dict[str, Any]) -> None:
     failed = bool(result.get("failed"))
     ping(cfg.ping_url, failed)
     moved = result["demoted"] or result["promoted"] or result.get("gathered")
-    if cfg.webhook_url and (failed or moved):
+    if cfg.webhook_url and (failed or moved or result.get("alerts")):
         try:
             notify.send(cfg.webhook_url, summary(result))
         except notify.NotifyError as exc:
