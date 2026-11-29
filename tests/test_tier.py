@@ -613,3 +613,20 @@ def test_post_move_command_setting_is_off_by_default_and_checks_syntax(pool):
     assert pool.cfg(POST_MOVE_COMMAND="   ").post_move_command == ()
     with pytest.raises(ConfigError, match="LOMBO_TIER_POST_MOVE_COMMAND is not a valid command"):
         pool.cfg(POST_MOVE_COMMAND="hook 'unclosed")
+
+
+def test_a_title_a_fault_keeps_from_moving_is_reported_once_after_a_week(pool, fake):
+    pool.add(pool.ssd, "Odd (2001)")
+    other = pool.hdd / "movies" / "Odd (2001)" / "Odd (2001).mkv"
+    other.parent.mkdir(parents=True)
+    other.write_bytes(b"something else")
+    cfg = pool.cfg(DRY_RUN="false")
+    start = time.time()
+
+    def night(n):
+        return mover.run(cfg, pool.jf(cfg), wait=False, now=lambda: start + n * 86400)
+
+    results = [night(n) for n in range(9)]
+    assert "different file" in results[0]["skipped"][0]["why"]
+    assert [len(r.get("alerts", [])) for r in results] == [0, 0, 0, 0, 0, 0, 0, 1, 0]
+    assert "ALERT: movies/Odd (2001) has not moved for 7 days" in mover.summary(results[7])
