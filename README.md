@@ -111,10 +111,11 @@ Everything is an environment variable with the `LOMBO_TIER_` prefix. All of them
 
 ## What is not verified
 
-The tests use folders in a temporary directory and a fake Jellyfin. These have **not** been checked against the real
+The tests use folders in a temporary directory and a fake Jellyfin. It has also run on one real mergerfs pool, moving titles
+in both directions. These have **not** been checked against the real
 thing, so try them on a small title with `DRY_RUN=true` first:
 
-- A real mergerfs pool and real mounts, and a disk going missing mid-run. `test/real/run.py` moves real files between
+- A disk going missing mid-run on a real pool, and playback of moved titles on different clients. `test/real/run.py` moves real files between
   two real filesystems with a real Jellyfin 12.4 (play data, now playing, hard links, pins, a missing disk marker), but
   mounts no pool.
 - A real conversion running while Tier runs. The session file Shrink writes and Tier reads is checked between the two
