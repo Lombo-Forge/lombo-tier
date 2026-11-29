@@ -27,6 +27,8 @@ Use the branch folders of the individual disks, not the pool mount. List the SSD
 
 - `category.create=ff` sends a new file to the first branch with enough free space, which is the SSD.
 - `minfreespace=40G` is where new files stop landing on a branch. Make it equal to `LOMBO_TIER_RESERVE_GB`.
+- A disk that must keep more free than the others (the boot disk, say) gets its own amount with
+  `LOMBO_TIER_BRANCH_RESERVE_GB`, for example `/mnt/boot-ssd=250`.
 - `moveonenospc=true` lets a write move to another branch when one fills up.
 
 These options come from a setup that has been running for a while, but mergerfs options differ by version. Check yours in the mergerfs documentation. After editing fstab, remount the pool.
