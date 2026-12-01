@@ -51,7 +51,7 @@ Most watched recently: tv/Space Show/Season 02 (3 viewers, on ssd)
    docker compose -f compose.example.yaml exec lombo-tier lombo-tier plan
    ```
 
-It starts in dry-run mode and moves nothing. Try `doctor`, then `plan`, then a single `move` with `LOMBO_TIER_DRY_RUN=true`. Set it to `false` only after that. The full steps are in [docs/setup.md](docs/setup.md).
+It starts in dry-run mode and moves nothing. Try `doctor`, then `plan`, then `move NAME --dry-run` on one small title. Set `LOMBO_TIER_DRY_RUN=false` only after that. The full steps are in [docs/setup.md](docs/setup.md).
 
 ## How it decides
 
@@ -113,7 +113,8 @@ Everything is an environment variable with the `LOMBO_TIER_` prefix. All of them
 
 The unit tests use folders in a temporary directory and a fake Jellyfin; `test/real/run.py` uses a real one. It has also run on one real mergerfs pool, moving titles
 in both directions. These have **not** been checked against the real
-thing, so try them on a small title with `DRY_RUN=true` first:
+thing. A dry run moves nothing, so it cannot test them: after the dry-run steps in [docs/setup.md](docs/setup.md), move
+one small title you can afford to lose and check it before moving more.
 
 - A disk going missing mid-run on a real pool, and playback of moved titles on different clients. `test/real/run.py` moves real files between
   two real filesystems with a real Jellyfin 12.4 (play data, now playing, hard links, pins, a missing disk marker), but
