@@ -22,6 +22,7 @@ LomboTier keeps what people watch on your SSD and moves the rest to your HDDs. I
 - [Pinned titles, conversion sessions and `tiers.json`](#pinned-titles-conversion-sessions-and-tiersjson)
 - [Settings](#settings)
 - [FAQ](#faq)
+- [What stays the same in 1.x](#what-stays-the-same-in-1x)
 - [What is not verified](#what-is-not-verified)
 - [Not included](#not-included)
 - [Contributing and licence](#contributing-and-licence)
@@ -108,6 +109,13 @@ Everything is an environment variable with the `LOMBO_TIER_` prefix. All of them
 **Does it need Sonarr or Radarr?** No. It reads watch data from Jellyfin and works on folders. Paths in the pool do not change when a title moves, so those apps do not notice.
 
 **What about torrents that are still seeding?** A title with a file that has another hard link is left where it is. When the torrent is gone, the title can move.
+
+## What stays the same in 1.x
+
+The command names and their options, the `LOMBO_TIER_*` setting names and what they mean, and the JSON files described
+in [docs/contracts.md](docs/contracts.md) will not change in 1.x. New commands, settings and fields can be added, and a
+new setting has a default that keeps the old behaviour. Something that has to go is named in the release notes of the
+release before it is removed, and a file format change raises its `version` as that page describes.
 
 ## What is not verified
 
