@@ -112,7 +112,7 @@ Everything is an environment variable with the `LOMBO_TIER_` prefix. All of them
 ## What is not verified
 
 The unit tests use folders in a temporary directory and a fake Jellyfin; `test/real/run.py` uses a real one. It has also run on one real mergerfs pool, moving titles
-in both directions. These have **not** been checked against the real
+in both directions, and the refusal to copy a file onto itself (the pool path and a disk path of the same folder) ran on a real mergerfs in a container with three create policies (`epmfs`, `mfs`, `rand`) on 2026-12-01. These have **not** been checked against the real
 thing. A dry run moves nothing, so it cannot test them: after the dry-run steps in [docs/setup.md](docs/setup.md), move
 one small title you can afford to lose and check it before moving more.
 
