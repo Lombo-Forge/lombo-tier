@@ -33,6 +33,7 @@ class Config:
     settings: Settings  # the planner's rules (reserve, headroom, ages...)
     max_run_minutes: int
     wait_quiet_minutes: int
+    ignore_paused_minutes: int  # a session paused longer than this does not count as watching (0 = it always does)
     dest_margin: int  # bytes a destination disk must keep free after a move
     check_mounts: bool
     disk_marker: str
@@ -222,6 +223,7 @@ def from_env(env: dict[str, str]) -> Config:
         settings=settings,
         max_run_minutes=number("MAX_RUN_MINUTES", "240", int, 1),
         wait_quiet_minutes=number("WAIT_QUIET_MINUTES", "30", int),
+        ignore_paused_minutes=number("IGNORE_PAUSED_MINUTES", "30", int),
         dest_margin=int(number("DEST_MARGIN_GB", "20") * GB),
         branch_reserve=_branch_reserve(get("BRANCH_RESERVE_GB"), ssd),
         check_mounts=_truthy(get("CHECK_MOUNTS", "true"), "CHECK_MOUNTS"),

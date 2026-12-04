@@ -1,5 +1,6 @@
 """Turn Jellyfin's item and session data into the planner's Watch objects."""
 
+import time
 from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Any
@@ -61,10 +62,27 @@ def build_watch(
     return watch
 
 
-def playing_paths(sessions: Iterable[dict[str, Any]] | None, prefix: str) -> set[str]:
-    """Pool-relative paths of everything being played right now."""
+def _paused_for_long(s: dict[str, Any], ignore_paused_after: float | None, now: float) -> bool:
+    """A player left paused (a TV on pause overnight) keeps its session alive for days."""
+    if not ignore_paused_after or not (s.get("PlayState") or {}).get("IsPaused"):
+        return False
+    since = parse_ts(s.get("LastPausedDate"))
+    return since is not None and now - since > ignore_paused_after
+
+
+def playing_paths(
+    sessions: Iterable[dict[str, Any]] | None,
+    prefix: str,
+    ignore_paused_after: float | None = None,
+    now: float | None = None,
+) -> set[str]:
+    """Pool-relative paths of everything being played right now. With `ignore_paused_after` (seconds),
+    a session paused for longer than that is left out: it should not hold up a whole night's run."""
+    now = time.time() if now is None else now
     out: set[str] = set()
     for s in sessions or []:
+        if _paused_for_long(s, ignore_paused_after, now):
+            continue
         path = (s.get("NowPlayingItem") or {}).get("Path")
         rel = core.rel_from_media_path(path, prefix) if path else None
         if rel is not None:
@@ -98,5 +116,5 @@ def collect_watch(jf: Jellyfin, prefix: str) -> dict[str, Watch]:
     return build_watch(created, per_user, ids, prefix)
 
 
-def current_playing(jf: Jellyfin, prefix: str) -> set[str]:
-    return playing_paths(jf.sessions() or [], prefix)
+def current_playing(jf: Jellyfin, prefix: str, ignore_paused_after: float | None = None) -> set[str]:
+    return playing_paths(jf.sessions() or [], prefix, ignore_paused_after)

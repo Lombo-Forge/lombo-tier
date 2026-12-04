@@ -117,3 +117,21 @@ def test_a_played_item_that_is_also_resumable_counts_once_per_person():
     assert w["movies/A/a.mkv"].plays == 1
     w = watch.build_watch([], [[both], [both]], ["u1", "u2"], P)  # two people: still two plays
     assert w["movies/A/a.mkv"].plays == 2
+
+
+def test_a_player_left_paused_stops_counting_after_the_cutoff():
+    now = 1_000_000.0
+
+    def s(title, paused, since=None):
+        out = {"NowPlayingItem": {"Path": f"/media/movies/{title}/{title}.mkv"}, "PlayState": {"IsPaused": paused}}
+        if since is not None:
+            out["LastPausedDate"] = datetime.fromtimestamp(now - since, UTC).isoformat()
+        return out
+
+    sessions = [s("Long", True, 2 * 86400), s("Short", True, 60), s("NoDate", True), s("Playing", False, 2 * 86400)]
+    assert watch.playing_paths(sessions, P, 1800, now) == {
+        "movies/Short/Short.mkv",
+        "movies/NoDate/NoDate.mkv",
+        "movies/Playing/Playing.mkv",
+    }
+    assert len(watch.playing_paths(sessions, P, None, now)) == 4  # no cutoff: every session counts

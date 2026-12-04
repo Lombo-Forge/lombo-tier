@@ -124,6 +124,11 @@ def plan_json(p: core.Plan) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ watcher
+def _paused_cutoff(cfg: Config) -> float:
+    """Seconds after which a paused player stops holding up a run (it still protects its own title)."""
+    return cfg.ignore_paused_minutes * 60
+
+
 class PlayingWatcher(threading.Thread):
     """Polls Jellyfin while files move. If Jellyfin cannot be asked, assume someone is watching.
     A conversion session that opens while files move stops them too."""
@@ -139,7 +144,7 @@ class PlayingWatcher(threading.Thread):
         failed = False
         while not self._stop_event.wait(self.interval):
             try:
-                playing = bool(watch.current_playing(self.jf, self.cfg.path_prefix))
+                playing = bool(watch.current_playing(self.jf, self.cfg.path_prefix, _paused_cutoff(self.cfg)))
                 failed = False
             except Exception as exc:  # noqa: BLE001  any failure means "assume someone is watching"
                 playing = True
@@ -372,7 +377,7 @@ def _run(
 
     # Wait for a quiet moment: nobody watching.
     quiet_deadline = started + cfg.wait_quiet_minutes * 60
-    while wait and watch.current_playing(jf, cfg.path_prefix):
+    while wait and watch.current_playing(jf, cfg.path_prefix, _paused_cutoff(cfg)):
         if now() > quiet_deadline:
             return finish("people were watching the whole time: nothing moved, will try again next time")
         sleep(60)
@@ -563,7 +568,7 @@ def _run_move(
     if not units_to_move:
         return finish("nothing to move: every named title is pinned")
     quiet_deadline = started + cfg.wait_quiet_minutes * 60
-    while wait and watch.current_playing(jf, cfg.path_prefix):
+    while wait and watch.current_playing(jf, cfg.path_prefix, _paused_cutoff(cfg)):
         if now() > quiet_deadline:
             return finish("people were watching the whole time: nothing moved")
         sleep(60)
