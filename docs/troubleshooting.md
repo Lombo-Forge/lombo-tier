@@ -37,7 +37,7 @@ Wording may differ slightly from the messages in your version. Match on the mean
 | `another run or move is in progress` | A second run or `move` started while one was going | Wait for the first. The lock is released when it ends, even if it crashed. |
 | `the pin branch ... is missing or not mounted` | `PIN_BRANCH` is not there | Mount it. Pinned titles do not move meanwhile. |
 | `pinned: never moved off the SSD` | `move` was given a pinned title | `lombo-tier pin remove NAME` first, if you do want it moved. |
-| Waiting for nobody to be watching | Someone is streaming | It waits up to `WAIT_QUIET_MINUTES`, then stops without moving. Use `--no-wait` only if you accept that. |
+| Waiting for nobody to be watching | Someone is streaming | It waits up to `WAIT_QUIET_MINUTES`, then stops without moving. Use `--no-wait` only if you accept that. A player paused for longer than `IGNORE_PAUSED_MINUTES` does not count. |
 
 ## Nothing moves
 

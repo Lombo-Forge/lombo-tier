@@ -47,7 +47,7 @@ The most popular come first. A title only moves up if the SSD keeps its reserve 
 - A move stops the moment someone starts watching.
 - If a pool disk is not mounted, nothing moves.
 - One run moves at most `MAX_GB_PER_RUN` and runs at most `MAX_RUN_MINUTES`. The destination must keep `DEST_MARGIN_GB` free.
-- Before the run starts it waits up to `WAIT_QUIET_MINUTES` for nobody to be watching.
+- Before the run starts it waits up to `WAIT_QUIET_MINUTES` for nobody to be watching. A player left paused for longer than `IGNORE_PAUSED_MINUTES` (default 30; 0 = never) does not count, so a TV left on pause overnight does not cancel the night; its own title still never moves.
 - A title that was moved up is not moved down for `PIN_DAYS`. The cooldowns are kept in `state.json`.
 - A pinned title is never moved to an HDD, by a run or by `move` ([pinned-titles.md](pinned-titles.md)).
 - While a conversion session file says a session is open, nothing moves ([contracts.md](contracts.md)).

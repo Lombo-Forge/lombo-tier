@@ -141,6 +141,22 @@ def test_nothing_moves_if_people_watch_the_whole_wait(pool):
     assert cold.exists()
 
 
+def test_a_player_left_paused_for_days_does_not_hold_up_the_night(pool, fake):
+    cold = pool.add(pool.ssd, "Cold (2001)")
+    other = pool.add(pool.ssd, "Other (2002)")
+    pool.playing("Other (2002)")
+    fake.sessions[0] |= {"PlayState": {"IsPaused": True}, "LastPausedDate": iso(time.time() - 2 * 86400)}
+    cfg = pool.cfg(DRY_RUN="false")
+    result = mover.run(cfg, pool.jf(cfg), wait=True, sleep=lambda s: None)
+    assert "watching the whole time" not in result["note"]
+    assert not cold.exists()
+    assert other.exists()  # the paused title itself still never moves
+    cfg = pool.cfg(DRY_RUN="false", IGNORE_PAUSED_MINUTES="0")  # 0: a paused player counts, as before
+    pool.add(pool.ssd, "Cold Too (2003)")
+    result = mover.run(cfg, pool.jf(cfg), wait=True, sleep=lambda s: None)
+    assert "watching the whole time" in result["note"]
+
+
 def test_unmounted_disk_stops_everything_and_is_a_failure(pool):
     f = pool.add(pool.ssd, "Cold (2001)")
     (pool.hdd / ".m").rmdir()  # the HDD "did not mount"
