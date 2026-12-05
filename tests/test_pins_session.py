@@ -80,6 +80,39 @@ def test_move_never_moves_a_title_that_is_playing_even_with_no_wait(pool):  # no
     assert result["skipped"] == [{"unit": UNIT, "why": "playing now"}]
 
 
+def _slow_moves(monkeypatch, before=lambda: None):
+    """Each unit waits until the watcher has polled at least once before it moves."""
+    real = mover.disks.move_unit
+
+    def slow(*a, **kw):
+        before()
+        time.sleep(0.2)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(mover.disks, "move_unit", slow)
+
+
+def test_move_no_wait_ignores_people_watching_other_titles(pool, monkeypatch):  # noqa: F811
+    pool.add(pool.ssd, TITLE)
+    pool.add(pool.ssd, "Other (2002)")
+    pool.playing("Watched (2003)")  # someone watching something else the whole time
+    _slow_moves(monkeypatch)
+    cfg = pool.cfg(DRY_RUN="false")
+    result = mover.run_move(cfg, pool.jf(cfg), [TITLE, "movies/Other (2002)"], wait=False, poll=0.01)
+    assert sorted(d["unit"] for d in result["demoted"]) == [UNIT, "movies/Other (2002)"]
+    assert result["skipped"] == []
+
+
+def test_move_no_wait_still_stops_when_the_title_itself_starts_playing(pool, monkeypatch):  # noqa: F811
+    f = pool.add(pool.ssd, TITLE)
+    _slow_moves(monkeypatch, before=lambda: pool.playing(TITLE))
+    cfg = pool.cfg(DRY_RUN="false")
+    result = mover.run_move(cfg, pool.jf(cfg), [TITLE], wait=False, poll=0.01)
+    assert f.exists()
+    assert result["demoted"] == []
+    assert result["skipped"] == [{"unit": UNIT, "why": "someone started watching"}]
+
+
 def test_move_leaves_a_title_that_is_still_seeding(pool, tmp_path):  # noqa: F811
     f = pool.add(pool.ssd, TITLE)
     os.link(f, tmp_path / "seeding.mkv")

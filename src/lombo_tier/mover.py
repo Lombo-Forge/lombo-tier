@@ -8,6 +8,7 @@ hash-verified before the original is removed.
 
 import contextlib
 import fcntl
+import functools
 import json
 import logging
 import os
@@ -137,23 +138,31 @@ class PlayingWatcher(threading.Thread):
         super().__init__(daemon=True)
         self.cfg, self.jf, self.interval = cfg, jf, interval
         self.flag = False
+        self.held = False
+        self.units: set[str] | None = set()  # titles playing now; None = Jellyfin can't be asked
         self.reason = "someone started watching"
         self._stop_event = threading.Event()
+
+    def busy(self, rel: str, others_count: bool) -> bool:
+        """Should moving `rel` stop? With others_count False (move --no-wait) only that title playing does."""
+        return self.flag if others_count else self.held or self.units is None or rel in self.units
 
     def run(self) -> None:
         failed = False
         while not self._stop_event.wait(self.interval):
             try:
-                playing = bool(watch.current_playing(self.jf, self.cfg.path_prefix, _paused_cutoff(self.cfg)))
-                failed = False
+                paths = watch.current_playing(self.jf, self.cfg.path_prefix, _paused_cutoff(self.cfg))
+                units = {f[0] for p in paths if (f := core.unit_of(p, self.cfg.series_roots, self.cfg.movie_roots))}
+                playing, failed = bool(paths), False
             except Exception as exc:  # noqa: BLE001  any failure means "assume someone is watching"
-                playing = True
+                units, playing = None, True
                 if not failed:
                     log.warning("can't ask Jellyfin who is watching, assuming someone is: %s", exc)
                 failed = True
-            held = session.check(self.cfg.session_file, time.time())[0] != session.CLOSED
-            self.flag = playing or held
-            self.reason = "someone started watching" if playing else "a conversion session opened"
+            self.held = session.check(self.cfg.session_file, time.time())[0] != session.CLOSED
+            self.units = units
+            self.flag = playing or self.held
+            self.reason = "a conversion session opened" if self.held else "someone started watching"
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -586,7 +595,7 @@ def _run_move(
     not_mounted = ""
     try:
         for rel in units_to_move:
-            if watcher.flag:
+            if watcher.busy(rel, wait):
                 result["skipped"].append({"unit": rel, "why": watcher.reason})
                 continue
             try:
@@ -594,7 +603,7 @@ def _run_move(
                     rel,
                     cfg.ssd_branches,
                     cfg.hdd_branches,
-                    lambda: watcher.flag,
+                    functools.partial(watcher.busy, rel, wait),
                     None,
                     cfg.dest_margin,
                     marker=cfg.disk_marker if cfg.check_mounts else None,
