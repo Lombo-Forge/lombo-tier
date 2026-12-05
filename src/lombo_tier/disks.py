@@ -24,6 +24,7 @@ log = logging.getLogger("lombotier.disks")
 PART_SUFFIX = ".lombotier-part"
 NOT_MOUNTED = "disk not mounted"
 CHUNK = 8 * 1024 * 1024
+SYNC_EVERY = 64 * 1024 * 1024  # flush and drop the page cache this often, so a big copy never piles up in RAM
 
 
 class Skip(Exception):
@@ -254,12 +255,20 @@ def copy_verified(
         with open(src, "rb", buffering=0) as fi, open(part, "wb", buffering=0) as fo:
             _advise(fi.fileno(), "seq")
             first = True
+            since_sync = 0
             while n := fi.readinto(buf):
                 if stop is not None and not first and (reason := stop()):
                     raise Stopped(reason)
                 first = False
                 h.update(view[:n])
                 fo.write(view[:n])
+                since_sync += n
+                if since_sync >= SYNC_EVERY:
+                    # Written pages count against the container's memory until they reach the disk.
+                    os.fsync(fo.fileno())
+                    _advise(fo.fileno(), "drop")
+                    _advise(fi.fileno(), "drop")
+                    since_sync = 0
             os.fsync(fo.fileno())
             _advise(fi.fileno(), "drop")
             _advise(fo.fileno(), "drop")

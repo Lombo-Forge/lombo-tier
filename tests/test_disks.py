@@ -362,3 +362,21 @@ def test_stale_copy_cleanup_keeps_a_second_path_to_the_good_copy(tmp_path):
     film, hdd, alias = _only_copy(tmp_path)
     disks._remove_stale_copies(str(film), "movies/Film (2000)/film.mkv", [hdd, alias])
     assert film.exists()
+
+
+def test_copy_flushes_and_drops_cache_every_sync_block(pool, monkeypatch, tmp_path):
+    # a multi-GB copy must not keep its written pages in RAM: fsync + DONTNEED every SYNC_EVERY bytes
+    src = tmp_path / "big.mkv"
+    src.write_bytes(os.urandom(disks.CHUNK * 4 + 1000))
+    os.utime(src, (time.time() - 7200, time.time() - 7200))
+    monkeypatch.setattr(disks, "SYNC_EVERY", disks.CHUNK * 2)
+    calls = []
+    real_fsync, real_adv = os.fsync, disks._advise
+    monkeypatch.setattr(disks.os, "fsync", lambda fd: (calls.append("fsync"), real_fsync(fd))[1])
+    monkeypatch.setattr(disks, "_advise", lambda fd, kind: (calls.append(kind), real_adv(fd, kind))[1])
+    dst = tmp_path / "out" / "big.mkv"
+    disks.copy_verified(str(src), str(dst), now=time.time())
+    assert dst.read_bytes() == src.read_bytes()
+    # 4 chunks + a tail, sync every 2 chunks: two mid-copy syncs (each drops both files), then the final fsync
+    assert calls.count("fsync") == 3
+    assert calls.count("drop") >= 4
