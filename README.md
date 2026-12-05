@@ -13,6 +13,8 @@
 
 LomboTier keeps what people watch on your SSD and moves the rest to your HDDs. It moves whole movie folders and TV season folders inside a mergerfs pool, based on what Jellyfin says was played.
 
+![LomboTier plan output: three titles moving to the HDD because they are unwatched or cold, one moving back to the SSD because it was played 9 times this month](docs/screenshot.png)
+
 ## Contents
 
 - [What `plan` shows](#what-plan-shows)
