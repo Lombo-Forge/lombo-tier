@@ -29,3 +29,9 @@ This tool moves real files. Go slowly and keep DRY_RUN true until the last step.
 10. Optionally set up the nightly systemd timer from `examples/` instead of `--loop`.
 
 Never run a real move on the user's pool without their explicit yes.
+
+## More than the basic install
+
+If they want titles that never leave a chosen disk, picked from their dashboard, or a view of where each title lives: follow `docs/pinned-titles.md` and `docs/contracts.md` (tiers.json, the conversion session file). Fit it to their project (their web framework, their compose file), add a test on their side, and
+end with that page's checks. Every connection between the apps and a dashboard is mapped in
+https://github.com/Lombo-Forge/lombo/blob/main/docs/integrate.md.
