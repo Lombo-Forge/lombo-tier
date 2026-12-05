@@ -4,7 +4,7 @@ lombo-tier doctor               check the settings, Jellyfin, the disks and the 
 lombo-tier plan [--json]        show what a run would move; changes nothing
 lombo-tier run [--no-wait] [--loop]
                                 do it (only prints the plan while DRY_RUN=true); --loop repeats every day at RUN_HOUR
-lombo-tier move NAME [NAME...] [--dry-run]
+lombo-tier move NAME [NAME...] [--no-wait] [--dry-run]
                                 move the named titles to the HDDs now, with the same safety checks
 lombo-tier pin add|remove NAME [NAME...]   keep a title on the SSD (the pin list, LOMBO_TIER_PIN_FILE)
 lombo-tier pin list             show the pinned titles
@@ -302,7 +302,7 @@ def main(argv: list[str] | None = None, env: dict[str, str] | None = None) -> in
     run.add_argument("--loop", action="store_true")
     mv = sub.add_parser("move")
     mv.add_argument("names", nargs="+", metavar="NAME")
-    mv.add_argument("--no-wait", action="store_true")
+    mv.add_argument("--no-wait", action="store_true", help="start now; only someone playing that title stops it")
     mv.add_argument("--dry-run", action="store_true", help="print what would move and change nothing")
     pn = sub.add_parser("pin")
     pn.add_argument("action", choices=["add", "remove", "list"])

@@ -54,13 +54,15 @@ The most popular come first. A title only moves up if the SSD keeps its reserve 
 
 ## Moving one title now
 
-`lombo-tier move NAME [NAME...] [--dry-run]` moves named titles from the SSDs to the HDDs with the checks above:
+`lombo-tier move NAME [NAME...] [--no-wait] [--dry-run]` moves named titles from the SSDs to the HDDs with the checks above:
 mounted disks, the destination margin, hash-checked copies, no title that is playing (even with `--no-wait`), no
 title still hard-linked to a seeding torrent, no pinned title, the run lock. It is recorded in `state.json` like a
 night's run (a last-run note and a cooldown per title) and rewrites `tiers.json`. `NAME` is a title folder name
 (`Jaws (1975)`) or its path under the library (`movies/Jaws (1975)`, `tv/Some Show/Season 2`). If a name matches
 nothing, or matches several, `move` prints the matches and moves nothing, for any of the names. With `--dry-run`, or
-`DRY_RUN=true`, it prints the plan and changes nothing.
+`DRY_RUN=true`, it prints the plan and changes nothing. With `--no-wait` it starts at once and people watching other titles
+do not stop it; a title stops (its half-made copy removed) only if someone starts playing that title, or a conversion
+session opens.
 
 ## Counting free space
 
