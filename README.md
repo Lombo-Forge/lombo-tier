@@ -25,6 +25,7 @@ LomboTier keeps what people watch on your SSD and moves the rest to your HDDs. I
 - [What stays the same in 1.x](#what-stays-the-same-in-1x)
 - [What is not verified](#what-is-not-verified)
 - [Not included](#not-included)
+- [Go further](#go-further)
 - [Contributing and licence](#contributing-and-licence)
 
 ## What `plan` shows
@@ -139,6 +140,17 @@ one small title you can afford to lose and check it before moving more.
 - A web interface.
 - Sonarr or Radarr integration.
 - A reserve for a boot disk.
+
+## Go further
+
+The quick start above is the whole app; nothing here is needed to use it. When you want more:
+
+- **Tune it:** every setting is in [Settings](#settings) and [.env.example](.env.example).
+- **Build it into your own dashboard:** [docs/pinned-titles.md](docs/pinned-titles.md) and [docs/contracts.md](docs/contracts.md): titles pinned from a dashboard, where each title lives, standing down while files are converted.
+- **Change what it does:** open this repository in a coding agent and ask for the change; its `adapt` skill
+  (`.claude/skills/adapt/`) keeps the safety checks in place. How the code is laid out: [docs/architecture.md](docs/architecture.md).
+- **Wire it into a whole server**, next to the other Lombo-Forge apps, the way the author's is:
+  [the map](https://github.com/Lombo-Forge/lombo/blob/main/docs/integrate.md).
 
 ## Contributing and licence
 
