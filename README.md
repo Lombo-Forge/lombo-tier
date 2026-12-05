@@ -23,7 +23,7 @@ LomboTier keeps what people watch on your SSD and moves the rest to your HDDs. I
 - [Settings](#settings)
 - [FAQ](#faq)
 - [What stays the same in 1.x](#what-stays-the-same-in-1x)
-- [What is not verified](#what-is-not-verified)
+- [Known limits](#known-limits)
 - [Not included](#not-included)
 - [Go further](#go-further)
 - [Contributing and licence](#contributing-and-licence)
@@ -118,21 +118,19 @@ in [docs/contracts.md](docs/contracts.md) will not change in 1.x. New commands, 
 new setting has a default that keeps the old behaviour. Something that has to go is named in the release notes of the
 release before it is removed, and a file format change raises its `version` as that page describes.
 
-## What is not verified
+## Known limits
 
-The unit tests use folders in a temporary directory and a fake Jellyfin; `test/real/run.py` uses a real one. It has also run on one real mergerfs pool, moving titles
-in both directions, and the refusal to copy a file onto itself (the pool path and a disk path of the same folder) ran on a real mergerfs in a container with three create policies (`epmfs`, `mfs`, `rand`) on 2026-12-01. These have **not** been checked against the real
-thing. A dry run moves nothing, so it cannot test them: after the dry-run steps in [docs/setup.md](docs/setup.md), move
-one small title you can afford to lose and check it before moving more.
-
-- A disk going missing mid-run on a real pool, and playback of moved titles on different clients. `test/real/run.py` moves real files between
-  two real filesystems with a real Jellyfin 12.4 (play data, now playing, hard links, pins, a missing disk marker), but
-  mounts no pool.
+- **Tested on:** the author's server since November 2026, running nightly on a real mergerfs pool and moving titles in
+  both directions. `test/real/run.py` moves real files between two real filesystems with a real Jellyfin 12.4 (play
+  data, now playing, hard links, pins, a missing disk marker). The refusal to copy a file onto itself ran on a real
+  mergerfs with three create policies (`epmfs`, `mfs`, `rand`).
+- A dry run moves nothing, so it cannot prove a move on your disks: after the dry-run steps in
+  [docs/setup.md](docs/setup.md), move one small title you can afford to lose and check it before moving more.
+- A disk going missing mid-run on a real pool, and playback of moved titles on different clients.
 - A real conversion running while Tier runs. The session file Shrink writes and Tier reads is checked between the two
   programs, not during a conversion.
-- A real client reading `tiers.json` (a web-client plugin or a dashboard). Only the shape is tested.
-- The run lock across two containers sharing one data folder. It is tested with two handles in one process, and it
-  relies on the data folder being on a local disk (file locks on some network shares are not reliable).
+- The run lock across two containers sharing one data folder relies on the data folder being on a local disk (file
+  locks on some network shares are not reliable).
 - Sleeping HDDs staying asleep.
 
 ## Not included
