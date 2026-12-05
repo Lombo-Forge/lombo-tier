@@ -13,4 +13,4 @@ works with.
   folders directly and never runs mergerfs. No mergerfs code is included.
 - Lowers its own disk priority with `ionice` (util-linux, GPL-2.0-or-later), run as a separate program when it is
   installed.
-- Talks to Jellyfin over its HTTP API, as documented by that project. No Jellyfin code is included.
+- Talks to Jellyfin (GPL-2.0) over its HTTP API, as documented by that project. No Jellyfin code is included.
