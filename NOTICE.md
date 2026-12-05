@@ -8,7 +8,9 @@ works with.
 
 ## Credits
 
-Add third-party data, fonts, icons and code here, with their licences. Examples to keep when used:
-
-- Cinzel (type for banners): SIL Open Font License 1.1.
-- DB-IP Lite country data: CC BY 4.0, "IP geolocation by DB-IP.com". Download it at run time; never commit the file.
+- Cinzel (type for the banner and icon artwork): SIL Open Font License 1.1.
+- Works on a [mergerfs](https://github.com/trapexit/mergerfs) pool (ISC): it moves folders between the pool's branch
+  folders directly and never runs mergerfs. No mergerfs code is included.
+- Lowers its own disk priority with `ionice` (util-linux, GPL-2.0-or-later), run as a separate program when it is
+  installed.
+- Talks to Jellyfin over its HTTP API, as documented by that project. No Jellyfin code is included.
